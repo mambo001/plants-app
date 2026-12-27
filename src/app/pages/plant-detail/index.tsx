@@ -39,10 +39,15 @@ export function PlantDetail() {
   const navigate = useNavigate();
   const { plantId = "" } = useParams();
   const plants = usePlantsContext();
-  const plant = plants.find((plant) => plant.title === plantId);
+  const plant =
+    plants.find(({ title }) => title === plantId) ??
+    plants.find(({ otherNames }) => otherNames?.includes(plantId));
 
-  if (!plant) {
+  if (plants.length === 0) {
     return <PlantDetailLoading />;
+  }
+  if (!plant) {
+    return <PlantNotFound name={plantId} />;
   }
 
   return (
@@ -57,7 +62,7 @@ export function PlantDetail() {
             Back
           </Button>
           <Stack>
-            <Typography variant="h5">{plantId}</Typography>
+            <Typography variant="h5">{plant.title}</Typography>
             <Typography variant="body2" color="textSecondary">
               {plant.lifecycle}
             </Typography>
@@ -223,6 +228,20 @@ export function PlantDetail() {
         </Card>
       }
     />
+  );
+}
+
+function PlantNotFound(props: { name: string }) {
+  return (
+    <Container>
+      <Stack marginTop={2} gap={2} alignItems={"flex-start"}>
+        <Typography variant="h5">{props.name}</Typography>
+        <Typography variant="body1">This plant is not in the guide.</Typography>
+        <Button variant="outlined" href="#/">
+          Search plants
+        </Button>
+      </Stack>
+    </Container>
   );
 }
 

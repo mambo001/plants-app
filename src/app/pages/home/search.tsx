@@ -1,4 +1,4 @@
-import { useMemo, useState, type SyntheticEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import {
   TextField,
   Autocomplete,
@@ -8,7 +8,7 @@ import {
   Skeleton,
   Box,
 } from "@mui/material";
-import Fuse, { type FuseResult } from "fuse.js";
+import Fuse from "fuse.js";
 
 import type { Plant } from "../../types";
 import { PlantCard } from "./plant-card";
@@ -16,17 +16,25 @@ import { useSearchParams } from "react-router";
 
 export function HomeSearch(props: { options: Plant[] }) {
   const autocompleteOptions = props.options.map((option) => option.title);
-  const fuse = new Fuse(autocompleteOptions, {
+  // Every name is searched on its own, so a plant ranks by its best match.
+  const names = props.options.flatMap((plant) =>
+    [plant.title, ...(plant.otherNames ?? [])].map((name) => ({ name, plant }))
+  );
+  const fuse = new Fuse(names, {
+    keys: ["name"],
     includeScore: true,
     shouldSort: true,
     threshold: 0.4,
   });
+  const search = (text: string) => [
+    ...new Set(fuse.search(text).map(({ item }) => item.plant)),
+  ];
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("search");
 
-  const [result, setResult] = useState<FuseResult<string>[]>(() => {
+  const [result, setResult] = useState<Plant[]>(() => {
     if (query) {
-      return fuse.search(query);
+      return search(query);
     }
     return [];
   });
@@ -44,8 +52,7 @@ export function HomeSearch(props: { options: Plant[] }) {
     }
     setSearchInputValue(value);
     setSearchParams({ search: value });
-    const fuseResults = fuse.search(value || "");
-    setResult(fuseResults);
+    setResult(search(value || ""));
   };
 
   const handleOnChange = (
@@ -53,17 +60,8 @@ export function HomeSearch(props: { options: Plant[] }) {
     value: string | null
   ) => {
     setSearchValue(value);
-    const fuseResults = fuse.search(value || "");
-    setResult(fuseResults);
+    setResult(search(value || ""));
   };
-
-  const mappedResults = useMemo(
-    () =>
-      result.map((res) =>
-        props.options.find((option) => option.title === res.item)
-      ),
-    [result, props.options]
-  );
 
   const renderResults = () => {
     if (searchInputValue === null || searchInputValue === "") {
@@ -73,24 +71,21 @@ export function HomeSearch(props: { options: Plant[] }) {
         </Typography>
       );
     }
-    if (mappedResults.length === 0) {
+    if (result.length === 0) {
       return <Typography>No results found</Typography>;
     }
-    return mappedResults.map((plant) => {
-      if (!plant) return null;
-      return (
-        <PlantCard
-          key={plant.title}
-          title={plant.title}
-          lifecycle={plant.lifecycle}
-          sun={plant.sun}
-          water={plant.water}
-          season={plant.season}
-          planting={plant.planting}
-          soil={plant.soil}
-        />
-      );
-    });
+    return result.map((plant) => (
+      <PlantCard
+        key={plant.title}
+        title={plant.title}
+        lifecycle={plant.lifecycle}
+        sun={plant.sun}
+        water={plant.water}
+        season={plant.season}
+        planting={plant.planting}
+        soil={plant.soil}
+      />
+    ));
   };
 
   const renderAutocomplete = () =>

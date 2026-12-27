@@ -3,6 +3,9 @@ import type { Plant } from "../src/app/types.ts";
 const MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
 const MONTHS = `${MONTH}(–${MONTH})?`;
 
+/** Every column a plant needs before it can be shown. */
+type Column = Exclude<keyof Plant, "otherNames">;
+
 /** Says what is wrong with a cell, or nothing when it is fine. */
 type Rule = (value: string) => string | undefined;
 
@@ -18,7 +21,7 @@ const matches =
   (value) =>
     new RegExp(`^(${pattern})$`).test(value) ? undefined : `use ${example}`;
 
-const RULES: Record<keyof Plant, Rule> = {
+const RULES: Record<Column, Rule> = {
   title: anyText,
   season: anyText,
   lifecycle: anyText,
@@ -47,21 +50,27 @@ const RULES: Record<keyof Plant, Rule> = {
   ),
 };
 
-const COLUMNS = Object.keys(RULES) as (keyof Plant)[];
+const COLUMNS = Object.keys(RULES) as Column[];
 
 /** More plants than this gone at once looks like an accident, not an edit. */
 const MAX_GONE = 5;
 
+const readCell = (cell: unknown) =>
+  String(cell ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 /** Every cell as tidy text. Ranges typed with a hyphen get the usual dash. */
 function readRow(row: Record<string, unknown>): Plant {
   const cells = COLUMNS.map((column) => {
-    const text = String(row[column] ?? "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const text = readCell(row[column]);
     const isRange = column === "planting" || column === "daysToHarvest";
     return [column, isRange ? text.replace(/ ?[-–] ?/g, "–") : text];
   });
-  return Object.fromEntries(cells);
+  const plant: Plant = Object.fromEntries(cells);
+
+  const otherNames = readCell(row.otherNames).split(/ ?, ?/).filter(Boolean);
+  return otherNames.length > 0 ? { ...plant, otherNames } : plant;
 }
 
 function findProblems(plant: Plant): string[] {
@@ -121,7 +130,13 @@ export function checkPlants(
     );
   });
 
-  const gone = lastGood.filter(({ title }) => !plants.has(title));
+  const names = new Set(
+    [...plants.values()].flatMap(({ title, otherNames = [] }) => [
+      title,
+      ...otherNames,
+    ]),
+  );
+  const gone = lastGood.filter(({ title }) => !names.has(title));
   if (gone.length > maxGone) {
     const examples = gone.slice(0, 3).map(({ title }) => title);
     throw new Error(

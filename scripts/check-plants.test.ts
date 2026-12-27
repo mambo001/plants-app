@@ -107,6 +107,25 @@ test("a sheet that looks wrong as a whole changes nothing", () => {
   );
 });
 
+test("rows merged into one crop keep their old names", () => {
+  const pods = ["A", "B", "C", "D", "E", "F"].map((type) => ({
+    ...okra,
+    title: `Okra (${type})`,
+  }));
+  const { plants, problems } = checkPlants(
+    [
+      { ...okra, otherNames: ` ${pods.map(({ title }) => title).join(" ,")}, ` },
+      { ...talong, otherNames: "", source: "https://example.com", checked: true },
+    ],
+    pods,
+  );
+  assert.deepEqual(problems, []);
+  assert.deepEqual(plants, [
+    { ...okra, otherNames: pods.map(({ title }) => title) },
+    talong,
+  ]);
+});
+
 test("many plants gone at once needs a person to confirm", () => {
   const withoutLast = (count: number) => shipped.slice(0, -count);
 

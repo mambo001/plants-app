@@ -26,17 +26,21 @@ async function readSheet(): Promise<unknown> {
 
 function describeChanges(before: Plant[], after: Plant[]): string[] {
   const old = new Map(before.map((plant) => [plant.title, plant]));
-  const titles = new Set(after.map((plant) => plant.title));
+  const removed = new Set(old.keys());
   const lines = after.flatMap((plant) => {
-    const was = old.get(plant.title);
-    if (!was) return `added ${plant.title}`;
-    const cells = (Object.keys(plant) as (keyof Plant)[])
-      .filter((column) => plant[column] !== was[column])
-      .map((column) => `${column} "${was[column]}" to "${plant[column]}"`);
-    return cells.length > 0 ? `changed ${plant.title}: ${cells.join("; ")}` : [];
+    const { title, otherNames = [] } = plant;
+    const merged = otherNames.filter((name) => removed.delete(name));
+    const names = merged.length > 0 ? ` (was ${merged.join(", ")})` : "";
+
+    const was = old.get(title);
+    if (!was) return `added ${title}${names}`;
+    removed.delete(title);
+    const cells = (Object.keys({ ...was, ...plant }) as (keyof Plant)[])
+      .filter((column) => String(plant[column]) !== String(was[column]))
+      .map((column) => `${column} "${was[column] ?? ""}" to "${plant[column] ?? ""}"`);
+    return cells.length > 0 ? `changed ${title}: ${cells.join("; ")}` : [];
   });
-  const removed = before.filter((plant) => !titles.has(plant.title));
-  return [...lines, ...removed.map((plant) => `removed ${plant.title}`)];
+  return [...lines, ...[...removed].map((title) => `removed ${title}`)];
 }
 
 const before: Plant[] = JSON.parse(readFileSync(FILE, "utf8"));

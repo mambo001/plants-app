@@ -16,8 +16,3 @@ export function usePlants() {
     staleTime: Infinity, // only a new version of the app changes the list
   });
 }
-
-export function usePlant(plantId: string) {
-  const { data: plants } = usePlants();
-  return plants?.find((plant) => plant.title === plantId);
-}
