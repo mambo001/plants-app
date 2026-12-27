@@ -205,15 +205,15 @@
     "sun": "Full Sun",
     "water": "High",
     "soil": "Rich Organic Soil",
-    "spacing": "80–120 cm (vine)",
+    "spacing": "30–50 cm",
     "planting": "Any month",
     "edibleParts": "Fruit, Leaves",
-    "notes": "Climbing vine, common in Filipino cooking. Grow it on a trellis. Seeds: Known-You.",
+    "notes": "Climbing vine, common in Filipino cooking. Grow it on a trellis. Seeds: Known-You. Best planted Oct–Feb.",
     "fertilizerNeeds": "High K + compost",
     "companionPlants": "Corn,Beans",
     "potSize": "Large trellis container or ground",
     "difficulty": "Moderate",
-    "daysToHarvest": "85–100",
+    "daysToHarvest": "60–75",
     "otherNames": [
       "Amplaya (Bitter Gourd / Balsam Pear)",
       "Bitter Melon / Ampalaya"
@@ -440,7 +440,7 @@
     "sun": "Full Sun",
     "water": "Moderate",
     "soil": "Sandy Loam",
-    "spacing": "30–45 cm",
+    "spacing": "25–35 cm",
     "planting": "Any month",
     "edibleParts": "Roots, Leaves",
     "notes": "Common root crop with a high yield in sandy soil. The leaves (talbos ng kamote) are eaten too.",
@@ -1586,6 +1586,29 @@
     "daysToHarvest": "90–120",
     "otherNames": [
       "Lemongrass (Thai / Aromatic)"
+    ]
+  },
+  {
+    "title": "Yardlong Bean / Sitaw",
+    "season": "Year-Round",
+    "lifecycle": "Annual",
+    "sun": "Full Sun to Partial Shade",
+    "water": "Moderate",
+    "soil": "Loose, fertile, well-drained soil",
+    "spacing": "30–50 cm",
+    "planting": "Any month",
+    "edibleParts": "Pods, Shoots, Young leaves",
+    "notes": "Best planted May–Jun or Oct–Nov. Needs a trellis. Pick every 2 to 4 days.",
+    "fertilizerNeeds": "Compost + 14-14-14 at planting",
+    "companionPlants": "Corn,Eggplant,Okra",
+    "potSize": "30–40 cm deep pot, with a trellis",
+    "difficulty": "Easy",
+    "daysToHarvest": "50–65",
+    "otherNames": [
+      "Sitaw",
+      "Pole Sitao",
+      "String Beans",
+      "Long Bean"
     ]
   }
 ]
