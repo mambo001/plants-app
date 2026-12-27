@@ -100,13 +100,26 @@ test("a sheet that looks wrong as a whole changes nothing", () => {
     "life cycle": lifecycle,
   }));
   assert.throws(() => checkPlants(renamed, shipped), /no "lifecycle" column/);
-  assert.throws(
-    () => checkPlants(shipped.slice(0, 20), shipped),
-    /Only 20 of 149/,
-  );
   assert.throws(() => checkPlants([], shipped), /did not return any plants/);
   assert.throws(
     () => checkPlants({ error: "x" }, shipped),
     /did not return any plants/,
+  );
+});
+
+test("many plants gone at once needs a person to confirm", () => {
+  const withoutLast = (count: number) => shipped.slice(0, -count);
+
+  assert.equal(
+    checkPlants(withoutLast(5), shipped).plants.length,
+    shipped.length - 5,
+  );
+  assert.throws(
+    () => checkPlants(withoutLast(6), shipped),
+    /^Error: 6 plants are no longer in the sheet, such as .*--allow-removals/,
+  );
+  assert.equal(
+    checkPlants(withoutLast(60), shipped, Infinity).plants.length,
+    shipped.length - 60,
   );
 });

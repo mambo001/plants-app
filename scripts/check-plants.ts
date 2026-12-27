@@ -49,6 +49,9 @@ const RULES: Record<keyof Plant, Rule> = {
 
 const COLUMNS = Object.keys(RULES) as (keyof Plant)[];
 
+/** More plants than this gone at once looks like an accident, not an edit. */
+const MAX_GONE = 5;
+
 /** Every cell as tidy text. Ranges typed with a hyphen get the usual dash. */
 function readRow(row: Record<string, unknown>): Plant {
   const cells = COLUMNS.map((column) => {
@@ -75,9 +78,13 @@ function findProblems(plant: Plant): string[] {
  *
  * A row with a problem keeps its last good version, or stays out if it is new,
  * so one unfinished row does not hold up the others. Throws when the sheet as a
- * whole looks wrong.
+ * whole looks wrong. A blank row, for example, can hide every plant below it.
  */
-export function checkPlants(rows: unknown, lastGood: Plant[]) {
+export function checkPlants(
+  rows: unknown,
+  lastGood: Plant[],
+  maxGone = MAX_GONE,
+) {
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new Error("The sheet did not return any plants.");
   }
@@ -114,9 +121,12 @@ export function checkPlants(rows: unknown, lastGood: Plant[]) {
     );
   });
 
-  if (plants.size < lastGood.length / 2) {
+  const gone = lastGood.filter(({ title }) => !plants.has(title));
+  if (gone.length > maxGone) {
+    const examples = gone.slice(0, 3).map(({ title }) => title);
     throw new Error(
-      `Only ${plants.size} of ${lastGood.length} plants came through. ${problems[0] ?? ""}`,
+      `${gone.length} plants are no longer in the sheet, such as ${examples.join(", ")}. ` +
+        "If they should go, run: npm run update:plants -- --allow-removals",
     );
   }
   return { plants: [...plants.values()], problems };

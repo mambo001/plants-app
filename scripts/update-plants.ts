@@ -40,7 +40,11 @@ function describeChanges(before: Plant[], after: Plant[]): string[] {
 }
 
 const before: Plant[] = JSON.parse(readFileSync(FILE, "utf8"));
-const { plants, problems } = checkPlants(await readSheet(), before);
+const { plants, problems } = checkPlants(
+  await readSheet(),
+  before,
+  process.argv.includes("--allow-removals") ? Infinity : undefined,
+);
 writeFileSync(FILE, `${JSON.stringify(plants, null, 2)}\n`);
 
 const changes = describeChanges(before, plants);

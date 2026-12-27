@@ -13,7 +13,7 @@ npm run update:plants
 The command prints what changed and which rows need fixing in the sheet.
 
 - A row with a typo keeps its last good version. A new row stays out of the app until every cell is filled in.
-- If the sheet as a whole looks wrong (a renamed header, or most rows gone), nothing is changed.
+- If the sheet as a whole looks wrong (a renamed header, or more than 5 plants gone at once), nothing is changed. If the plants should go, run `npm run update:plants -- --allow-removals` and push the result.
 
 The allowed values are in `scripts/check-plants.ts`.
 
