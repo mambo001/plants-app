@@ -18,6 +18,9 @@ const shipped: Plant[] = JSON.parse(
 const crop = (planting: string, daysToHarvest = "50–85") =>
   toCrop({ ...shipped[0], planting, daysToHarvest });
 
+/** Dates have a space that does not break, see `longDate`. */
+const plain = (text: string) => text.replaceAll("\u00a0", " ");
+
 const DECEMBER = 11;
 const today = new Date(2026, DECEMBER, 27);
 
@@ -77,18 +80,21 @@ test("describes the current month and any other month", () => {
 
 test("plans a crop that can be sown today", () => {
   const plan = planCrop(crop("Nov–Feb"), DECEMBER, today);
-  assert.equal(plan.text, "Sow today, harvest from 15 February to 22 March");
-  assert.equal(plan.start, "15 Feb");
-  assert.equal(plan.range, "15 Feb to 22 Mar");
+  assert.equal(
+    plain(plan.text),
+    "Sow today, harvest from 15 February to 22 March",
+  );
+  assert.equal(plan.start, "15\u00a0Feb");
+  assert.equal(plain(plan.range), "15 Feb to 22 Mar");
 });
 
 test("plans a crop for another month, and for the next month it opens", () => {
   const march = planCrop(crop("Dec–Mar", "60"), 2, today);
-  assert.equal(march.text, "Sow 1 March, harvest from 30 April");
+  assert.equal(plain(march.text), "Sow 1 March, harvest from 30 April");
 
   const closed = planCrop(crop("Jun–Sep", "60–75"), DECEMBER, today);
   assert.equal(
-    closed.text,
+    plain(closed.text),
     "Sow from 1 June, harvest from 31 July to 15 August",
   );
   assert.equal(closed.start, "Sow in Jun");

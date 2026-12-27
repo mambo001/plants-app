@@ -3,13 +3,26 @@ import { MONTHS, shortMonth, type Crop } from "./crops.ts";
 export const addDays = (date: Date, days: number) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
-/** "15 February" */
-export const longDate = (date: Date) =>
-  `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+/** From this many days on, a date needs its year. */
+const ALMOST_A_YEAR = 330;
 
-/** "15 Feb" */
-export const shortDate = (date: Date) =>
-  `${date.getDate()} ${shortMonth(date.getMonth())}`;
+/** " 2027" when a day is about a year or more away from today, or nothing. */
+export function yearIfFar(date: Date, today: Date): string {
+  const isFar =
+    date > addDays(today, ALMOST_A_YEAR) || date < addDays(today, -ALMOST_A_YEAR);
+  return isFar ? `\u00a0${date.getFullYear()}` : "";
+}
+
+/**
+ * "15 February", with a space that keeps it on one line. Given today, it has
+ * the year when that is needed.
+ */
+export const longDate = (date: Date, today = date) =>
+  `${date.getDate()}\u00a0${MONTHS[date.getMonth()]}${yearIfFar(date, today)}`;
+
+/** "15 Feb", as `longDate`. */
+export const shortDate = (date: Date, today = date) =>
+  `${date.getDate()}\u00a0${shortMonth(date.getMonth())}${yearIfFar(date, today)}`;
 
 /** Months the crop can still be sown, this one included: 0 to 12. */
 export function monthsLeft(crop: Crop, month: number): number {
@@ -62,10 +75,8 @@ export function describeMonth(crops: Crop[], month: number, today: Date) {
   return last > 0 ? `${text} For ${last} of them it is the last month.` : text;
 }
 
-/** Crops this slow are given in years, a date would look too exact. */
-const SLOW_DAYS = 330;
-
-const isSlow = (crop: Crop) => crop.days[0] >= SLOW_DAYS;
+/** Slow crops are given in years, a date would look too exact. */
+const isSlow = (crop: Crop) => crop.days[0] >= ALMOST_A_YEAR;
 
 function yearsText(crop: Crop): string {
   const [min, max] = crop.days.map((days) => Math.round(days / 365));

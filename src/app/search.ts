@@ -44,12 +44,14 @@ function scoreCrop(crop: Crop, text: string): number | undefined {
 }
 
 /** Crops with all the words in their names, best match first. */
-const findByWords = (crops: Crop[], text: string): Crop[] =>
-  crops
+function findByWords(crops: Crop[], text: string): Crop[] {
+  if (words(text).length === 0) return crops;
+  return crops
     .map((crop) => ({ crop, score: scoreCrop(crop, text) }))
     .filter((match) => match.score !== undefined)
     .sort((a, b) => a.score! - b.score!)
     .map(({ crop }) => crop);
+}
 
 /** Crops with a similar name, for typos. */
 function findSimilar(crops: Crop[], text: string): Crop[] {

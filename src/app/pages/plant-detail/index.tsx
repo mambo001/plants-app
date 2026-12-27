@@ -1,324 +1,191 @@
-import type { ReactNode } from "react";
-import {
-  Button,
-  Card,
-  CardContent,
-  Container,
-  Skeleton,
-  Stack,
-  Typography,
-} from "@mui/material";
-import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
-import WbSunnyOutlinedIcon from "@mui/icons-material/WbSunnyOutlined";
-import WaterDropOutlinedIcon from "@mui/icons-material/WaterDropOutlined";
-import GrassOutlinedIcon from "@mui/icons-material/GrassOutlined";
-import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
-import Grid4x4OutlinedIcon from "@mui/icons-material/Grid4x4Outlined";
-import TakeoutDiningOutlinedIcon from "@mui/icons-material/TakeoutDiningOutlined";
-import { useNavigate, useParams } from "react-router";
+import { Box, Button, ButtonBase, Typography } from "@mui/material";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 
-import { usePlantsContext } from "../../context";
-import { IconLabel } from "../../components";
+import { planCrop } from "../../calendar";
+import { Companions } from "../../components/companions";
+import { GreenHeader } from "../../components/green-header";
+import { BackIcon } from "../../components/icons";
+import { PlantedButton } from "../../components/planted-button";
+import { YearCalendar } from "../../components/year-calendar";
+import { useCrops } from "../../context";
+import { findCrop, joinWords, sentenceCase, type Crop } from "../../crops";
+import { useToday } from "../../hooks";
+import { colors } from "../../theme";
 
-function formatCompanionPlants(plants: string): string {
-  return plants.trim().split(",").join(", ");
-}
-
-function LabeledValue(props: { label: string; value: ReactNode }) {
-  return (
-    <Stack>
-      <Typography variant="body2" color="textSecondary">
-        {props.label}
-      </Typography>
-      {props.value}
-    </Stack>
-  );
-}
-
+/** The screen of one plant on a phone. */
 export function PlantDetail() {
-  const navigate = useNavigate();
   const { plantId = "" } = useParams();
-  const plants = usePlantsContext();
-  const plant =
-    plants.find(({ title }) => title === plantId) ??
-    plants.find(({ otherNames }) => otherNames?.includes(plantId));
-
-  if (plants.length === 0) {
-    return <PlantDetailLoading />;
-  }
-  if (!plant) {
-    return <PlantNotFound name={plantId} />;
-  }
+  const crop = findCrop(useCrops(), plantId);
 
   return (
-    <PlantDetailLayout
-      header={
-        <Stack gap={2} alignItems={"flex-start"} paddingBottom={2}>
-          <Button
-            onClick={() => navigate(-1)}
-            variant="text"
-            startIcon={<ArrowBackOutlinedIcon />}
-          >
-            Back
-          </Button>
-          <Stack>
-            <Typography variant="h5">{plant.title}</Typography>
-            <Typography variant="body2" color="textSecondary">
-              {plant.lifecycle}
-            </Typography>
-          </Stack>
-        </Stack>
-      }
-      requirementsSection={
-        <Card>
-          <CardContent>
-            <Stack gap={2}>
-              <Typography variant="body1" color="textSecondary">
-                Growing Requirements
-              </Typography>
-              <Stack direction={"row"} justifyContent={"space-between"}>
-                <Stack flex={1} gap={1}>
-                  <LabeledValue
-                    label="Sunlight: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <WbSunnyOutlinedIcon
-                            sx={{
-                              color: "#FB923C",
-                            }}
-                            fontSize="small"
-                          />
-                        }
-                        label={plant.sun}
-                      />
-                    }
-                  />
-                  <LabeledValue
-                    label="Water: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <WaterDropOutlinedIcon
-                            sx={{
-                              color: "#60a5fa",
-                            }}
-                            fontSize="small"
-                          />
-                        }
-                        label={plant.water}
-                      />
-                    }
-                  />
-                  <LabeledValue
-                    label="Planting Season: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <CalendarTodayOutlinedIcon
-                            color="info"
-                            fontSize="small"
-                          />
-                        }
-                        label={`${plant.season}(${plant.planting})`}
-                      />
-                    }
-                  />
-                </Stack>
-                <Stack flex={1} gap={1}>
-                  <LabeledValue
-                    label="Soil Type: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <GrassOutlinedIcon color="primary" fontSize="small" />
-                        }
-                        label={plant.soil}
-                      />
-                    }
-                  />
-                  <LabeledValue
-                    label="Spacing: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <Grid4x4OutlinedIcon
-                            color="primary"
-                            fontSize="small"
-                          />
-                        }
-                        label={plant.spacing}
-                      />
-                    }
-                  />
-                  <LabeledValue
-                    label="Container Size: "
-                    value={
-                      <IconLabel
-                        icon={
-                          <TakeoutDiningOutlinedIcon
-                            color="primary"
-                            fontSize="small"
-                          />
-                        }
-                        label={plant.potSize}
-                      />
-                    }
-                  />
-                </Stack>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-      }
-      additionalInfoSection={
-        <Card>
-          <CardContent>
-            <Stack gap={2}>
-              <Typography variant="body1" color="textSecondary">
-                Additional Info
-              </Typography>
-              <Stack gap={2} direction={"row"} justifyContent={"space-between"}>
-                <Stack flex={1} gap={1}>
-                  <LabeledValue
-                    label="Edible Parts: "
-                    value={
-                      <Typography variant="body1">
-                        {plant.edibleParts}
-                      </Typography>
-                    }
-                  />
-                  <LabeledValue
-                    label="Companion Plants: "
-                    value={
-                      <Typography variant="body1">
-                        {formatCompanionPlants(plant.companionPlants)}
-                      </Typography>
-                    }
-                  />
-                  <LabeledValue
-                    label="Days to Harvest: "
-                    value={
-                      <Typography variant="body1">
-                        {plant.daysToHarvest}
-                      </Typography>
-                    }
-                  />
-                </Stack>
-                <Stack flex={1} gap={1}>
-                  <LabeledValue
-                    label="Fertilizer Needs: "
-                    value={
-                      <Typography variant="body1">
-                        {plant.fertilizerNeeds}
-                      </Typography>
-                    }
-                  />
-
-                  <LabeledValue
-                    label="Notes: "
-                    value={
-                      <Typography variant="body1">{plant.notes}</Typography>
-                    }
-                  />
-                </Stack>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-      }
-    />
+    <>
+      <title>{`${crop?.name ?? plantId} | Plants`}</title>
+      <GreenHeader
+        sx={{
+          p: "10px 20px 24px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+        }}
+      >
+        <BackLink />
+        {crop ? (
+          <PlantTop crop={crop} />
+        ) : (
+          <Typography variant="h1">{plantId}</Typography>
+        )}
+      </GreenHeader>
+      <Box
+        component="main"
+        sx={{
+          p: "24px 20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "28px",
+        }}
+      >
+        {crop ? <PlantInfo crop={crop} /> : <NotFound />}
+      </Box>
+    </>
   );
 }
 
-function PlantNotFound(props: { name: string }) {
-  return (
-    <Container>
-      <Stack marginTop={2} gap={2} alignItems={"flex-start"}>
-        <Typography variant="h5">{props.name}</Typography>
-        <Typography variant="body1">This plant is not in the guide.</Typography>
-        <Button variant="outlined" href="#/">
-          Search plants
-        </Button>
-      </Stack>
-    </Container>
-  );
-}
-
-function PlantDetailLoading() {
+/** Goes back to the screen this plant was opened from. */
+function BackLink() {
   const navigate = useNavigate();
-
+  const back: string | undefined = useLocation().state?.back;
   return (
-    <PlantDetailLayout
-      header={
-        <Stack gap={2} alignItems={"flex-start"}>
-          <Button
-            onClick={() => navigate(-1)}
-            variant="text"
-            startIcon={<ArrowBackOutlinedIcon />}
-          >
-            Back
-          </Button>
-          <Skeleton
-            variant="text"
-            sx={{
-              fontSize: "2rem",
-            }}
-            width={240}
-          />
-        </Stack>
-      }
-      requirementsSection={
-        <>
-          <Typography variant="body1" color="textSecondary" gutterBottom>
-            Requirements
-          </Typography>
-          <Stack gap={2}>
-            <Skeleton variant="rectangular" height={120} />
-            <Skeleton variant="rectangular" height={120} />
-          </Stack>
-        </>
-      }
-      additionalInfoSection={
-        <>
-          <Typography variant="body1" color="textSecondary" gutterBottom>
-            Additional Info
-          </Typography>
-          <Stack gap={2}>
-            <Skeleton variant="rectangular" height={120} />
-            <Skeleton variant="rectangular" height={120} />
-          </Stack>
-        </>
-      }
-    />
+    <ButtonBase
+      component={Link}
+      to="/plants"
+      onClick={(event) => {
+        if (!back) return;
+        event.preventDefault();
+        navigate(-1);
+      }}
+      sx={{
+        alignSelf: "flex-start",
+        gap: 1,
+        minHeight: 44,
+        typography: "body1",
+        fontWeight: 600,
+        "&, &:hover": { color: "inherit" },
+      }}
+    >
+      <BackIcon />
+      {back ?? "All plants"}
+    </ButtonBase>
   );
 }
 
-interface PlantDetailLayoutProps {
-  header: ReactNode;
-  requirementsSection: ReactNode;
-  additionalInfoSection: ReactNode;
+const LEVELS: Record<string, string> = {
+  Easy: "Easy",
+  Moderate: "Moderately easy",
+  Hard: "Hard",
+};
+
+/** "Ampalaya. Moderately easy annual, grown for its fruit and leaves." */
+function describe(crop: Crop): string {
+  const parts = joinWords(crop.edibleParts.toLowerCase().split(", "));
+  const kind = `${LEVELS[crop.difficulty]} ${crop.lifecycle.toLowerCase()}`;
+  return `${crop.alias && `${crop.alias}. `}${kind}, grown for its ${parts}.`;
 }
 
-function PlantDetailLayout(props: PlantDetailLayoutProps) {
+function PlantTop({ crop }: { crop: Crop }) {
+  const today = useToday();
+  const plan = planCrop(crop, today.getMonth(), today);
   return (
-    <Container
-      sx={{
-        maxWidth: {
-          xs: "100%",
-          sm: "500px",
-          md: "750px",
-          lg: "800px",
-          xl: "800px",
-        },
-      }}
-      disableGutters
-    >
-      <Stack marginTop={2} paddingBottom={4} gap={2}>
-        {props.header}
-        {props.requirementsSection}
-        {props.additionalInfoSection}
-      </Stack>
-    </Container>
+    <>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+        <Typography variant="h1">{crop.name}</Typography>
+        <Typography
+          sx={{ fontSize: "1.125rem", lineHeight: "1.5rem", color: colors.cream }}
+        >
+          {describe(crop)}
+        </Typography>
+      </Box>
+      <Typography
+        sx={{
+          fontSize: "1.4375rem",
+          lineHeight: "1.8125rem",
+          fontWeight: 650,
+          fontStretch: "94%",
+          textWrap: "balance",
+        }}
+      >
+        {plan.text}
+      </Typography>
+      <YearCalendar crop={crop} plan={plan} today={today} isLarge />
+      <PlantedButton crop={crop} isOnGreen />
+    </>
+  );
+}
+
+function PlantInfo({ crop }: { crop: Crop }) {
+  const needs = [
+    ["Time", `${crop.daysToHarvest} days`],
+    ["Light", sentenceCase(crop.sun)],
+    ["Water", sentenceCase(crop.water)],
+    ["Pot", crop.potSize],
+    ["Spacing", crop.spacing],
+    ["Soil", sentenceCase(crop.soil)],
+    ["Feeding", crop.fertilizerNeeds],
+  ];
+  return (
+    <>
+      <section>
+        <Typography variant="h2">What it needs</Typography>
+        <Box
+          component="dl"
+          sx={{
+            m: "6px 0 0",
+            "& > div": {
+              display: "grid",
+              gridTemplateColumns: "92px minmax(0, 1fr)",
+              gap: 1.5,
+              py: 1.5,
+            },
+            "& > div + div": { borderTop: `1px solid ${colors.line}` },
+            dt: { color: "text.secondary" },
+            dd: { m: 0, fontWeight: 600 },
+          }}
+        >
+          {needs.map(([label, value]) => (
+            <Typography key={label} component="div">
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </Typography>
+          ))}
+        </Box>
+      </section>
+      <section>
+        <Typography variant="h2" sx={{ mb: 1.5 }}>
+          Grows well with
+        </Typography>
+        <Companions crop={crop} state={{ back: crop.name }} />
+      </section>
+      <section>
+        <Typography variant="h2" sx={{ mb: "6px" }}>
+          Notes
+        </Typography>
+        <Typography>{crop.notes}</Typography>
+      </section>
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <>
+      <Typography>This plant is not in the guide.</Typography>
+      <Button
+        variant="outlined"
+        component={Link}
+        to="/plants"
+        sx={{ alignSelf: "flex-start" }}
+      >
+        Search plants
+      </Button>
+    </>
   );
 }

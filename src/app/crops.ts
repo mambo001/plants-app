@@ -70,6 +70,10 @@ export function findCrop(crops: Crop[], title: string): Crop | undefined {
   );
 }
 
+/** The address of a plant. It has its title, as it always had. */
+export const plantPath = (crop: Crop) =>
+  `/plant/${encodeURIComponent(crop.title)}`;
+
 /** "Full Sun to Partial Shade" to "Full sun to partial shade". */
 export const sentenceCase = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();

@@ -66,7 +66,7 @@ test("sorts by harvest, by closing month and by name", () => {
   const some = [
     crop("Closed", { planting: "Jun–Sep", daysToHarvest: "20" }),
     crop("Slow", { planting: "Nov–Feb", daysToHarvest: "90" }),
-    crop("Quick", { planting: "Any month", daysToHarvest: "30" }),
+    crop("Quick / Mabilis", { planting: "Any month", daysToHarvest: "30" }),
   ];
   const sorted = (sort: string) =>
     listCrops(some, { text: "", filters: [], sort }, DECEMBER).crops.map(

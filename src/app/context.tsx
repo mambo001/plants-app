@@ -1,25 +1,29 @@
 import { createContext, useContext, type PropsWithChildren } from "react";
 
-import type { Plant } from "./types";
-import { usePlants } from "./hooks";
+import { LoadError, Loading } from "./components/loading";
+import type { Crop } from "./crops";
+import { useCropsQuery } from "./hooks";
 
-const PlantsContext = createContext<Plant[] | null>(null);
+const CropsContext = createContext<Crop[] | null>(null);
 
-export function PlantsProvider(props: PropsWithChildren) {
-  const { data: plants } = usePlants();
+/** Shows its children once the plants are there. */
+export function CropsProvider(props: PropsWithChildren) {
+  const { data: crops, isError, refetch } = useCropsQuery();
 
+  if (isError) return <LoadError onRetry={refetch} />;
+  if (!crops) return <Loading />;
   return (
-    <PlantsContext.Provider value={plants || []}>
+    <CropsContext.Provider value={crops}>
       {props.children}
-    </PlantsContext.Provider>
+    </CropsContext.Provider>
   );
 }
 
 // eslint-disable-next-line
-export const usePlantsContext = () => {
-  const context = useContext(PlantsContext);
-  if (context === null) {
-    throw new Error("usePlantsContext must be used within a PlantsProvider");
+export const useCrops = () => {
+  const crops = useContext(CropsContext);
+  if (crops === null) {
+    throw new Error("useCrops must be used within a CropsProvider");
   }
-  return context;
+  return crops;
 };
