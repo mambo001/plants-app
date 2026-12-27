@@ -26,33 +26,22 @@ export function HomeSearch(props: { options: Plant[] }) {
     shouldSort: true,
     threshold: 0.4,
   });
-  const search = (text: string) => [
-    ...new Set(fuse.search(text).map(({ item }) => item.plant)),
-  ];
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("search");
 
-  const [result, setResult] = useState<Plant[]>(() => {
-    if (query) {
-      return search(query);
-    }
-    return [];
-  });
   const [searchValue, setSearchValue] = useState<string | null>(query || null);
   const [searchInputValue, setSearchInputValue] = useState<string | null>(
     query || ""
   );
+  const matches = fuse.search(searchInputValue || "");
+  const result = [...new Set(matches.map(({ item }) => item.plant))];
 
   const handleInputChange = (
     _: SyntheticEvent<Element, Event>,
     value: string
   ) => {
-    if (value === "") {
-      setResult([]);
-    }
     setSearchInputValue(value);
     setSearchParams({ search: value });
-    setResult(search(value || ""));
   };
 
   const handleOnChange = (
@@ -60,7 +49,6 @@ export function HomeSearch(props: { options: Plant[] }) {
     value: string | null
   ) => {
     setSearchValue(value);
-    setResult(search(value || ""));
   };
 
   const renderResults = () => {
@@ -70,6 +58,9 @@ export function HomeSearch(props: { options: Plant[] }) {
           Start typing to search for plants
         </Typography>
       );
+    }
+    if (props.options.length === 0) {
+      return null; // still loading
     }
     if (result.length === 0) {
       return <Typography>No results found</Typography>;
