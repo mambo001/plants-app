@@ -1,0 +1,66 @@
+name: Watch app
+
+# Builds the Wear OS app in watch/. The app is under Artifacts of each run.
+on:
+  push:
+    branches: [master]
+    paths: ["watch/**", ".github/workflows/watch.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-35;android-wear;x86_64
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        working-directory: watch
+        env:
+          WATCH_KEYSTORE: ${{ secrets.WATCH_KEYSTORE }}
+          WATCH_KEYSTORE_PASSWORD: ${{ secrets.WATCH_KEYSTORE_PASSWORD }}
+          WATCH_KEYSTORE_FILE: ${{ runner.temp }}/watch.p12
+        run: |
+          base64 -d <<<"$WATCH_KEYSTORE" >"$WATCH_KEYSTORE_FILE"
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          gradle --no-daemon lintRelease assembleRelease
+          rm "$WATCH_KEYSTORE_FILE"
+
+      - name: Check the signature
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs \
+            watch/app/build/outputs/apk/release/app-release.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plants-watch
+          path: watch/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Start a watch emulator
+        run: |
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          sudo chmod 666 /dev/kvm
+          yes | sdkmanager --install "$IMAGE" emulator >/dev/null || true
+          echo no | avdmanager create avd -n watch -k "$IMAGE" -d wearos_large_round
+          nohup emulator -avd watch -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+      - name: Try the app
+        run: |
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          watch/emulator-test.sh watch/app/build/outputs/apk/release/app-release.apk screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            screenshots
+            emulator.log
+          if-no-files-found: ignore

@@ -32,6 +32,14 @@ To stop it, delete its triggers under Triggers in Apps Script.
 
 Every push to `master` is checked, built and put live by `.github/workflows/deploy.yml`.
 
+## Watch app
+
+`watch/` is a small Wear OS app that shows the plant list from the site and keeps a copy for offline use. For now it is only a test that shows one plant.
+
+A push that changes `watch/` builds it, tries it on a watch emulator and leaves the app under Artifacts of the run (`.github/workflows/watch.yml`). It does not redeploy the site. To install it, turn on Wireless debugging on the watch, connect with `adb pair` and `adb connect`, then run `adb install -r app-release.apk`.
+
+Every version must be signed with the same key, or it cannot update the installed app. The key is in the repository secrets `WATCH_KEYSTORE` and `WATCH_KEYSTORE_PASSWORD`. GitHub does not show secrets again, so keep a backup elsewhere.
+
 ---
 
 # React + TypeScript + Vite
