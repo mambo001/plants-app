@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 30
     env:
       IMAGE: system-images;android-37.0;android-wear-signed;x86_64 # Wear OS 7
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@v7
 
@@ -46,9 +47,12 @@ jobs:
         run: |
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
           sudo chmod 666 /dev/kvm
+          mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --install "$IMAGE" emulator | grep -v "% "
           echo no | avdmanager create avd -n watch -k "$IMAGE" -d wearos_large_round
           nohup emulator -avd watch -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >emulator.log 2>&1 &
+          sleep 10
+          kill -0 $! || { cat emulator.log; exit 1; }
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 
       - name: Try the app
