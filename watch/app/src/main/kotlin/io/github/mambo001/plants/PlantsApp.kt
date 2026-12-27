@@ -1,15 +1,21 @@
 package io.github.mambo001.plants
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.wear.compose.material3.AppScaffold
@@ -18,6 +24,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+
+private const val LISTEN = "listen/{isAuto}"
 
 /** The greens of the site, on the black of a watch. */
 private val colors = ColorScheme(
@@ -31,14 +39,14 @@ private val colors = ColorScheme(
 )
 
 @Composable
-fun PlantsApp(model: PlantsViewModel, asked: String?, onAskedShown: () -> Unit) {
+fun PlantsApp(model: PlantsViewModel, request: Request?, onRequestDone: () -> Unit) {
     MaterialTheme(colorScheme = colors) {
         AppScaffold {
             val crops = model.crops
             if (crops == null) {
                 WaitingScreen(isOffline = model.isOffline, onRetry = model::refresh)
             } else {
-                PlantScreens(crops, model, asked, onAskedShown)
+                PlantScreens(crops, model, request, onRequestDone)
             }
         }
     }
@@ -48,8 +56,8 @@ fun PlantsApp(model: PlantsViewModel, asked: String?, onAskedShown: () -> Unit) 
 private fun PlantScreens(
     crops: List<Crop>,
     model: PlantsViewModel,
-    asked: String?,
-    onAskedShown: () -> Unit,
+    request: Request?,
+    onRequestDone: () -> Unit,
 ) {
     val navigation = rememberSwipeDismissableNavController()
     val open = { crop: Crop -> navigation.navigate("plant/${Uri.encode(crop.title)}") }
@@ -61,14 +69,23 @@ private fun PlantScreens(
         if (found.best != null) {
             open(found.best)
         } else {
-            navigation.navigate("found/${Uri.encode(heard.first())}")
+            navigation.navigate("found/${Uri.encode(heard.joinToString("\n"))}")
         }
     }
-    val listen = rememberListener(search)
+    val openSpeechScreen = rememberSpeechScreen(search)
+    val startListening = rememberListener(
+        onListen = { isAuto -> navigation.navigate("listen/$isAuto") { launchSingleTop = true } },
+        onUnavailable = openSpeechScreen,
+    )
+    val listen = { startListening(false) }
 
-    LaunchedEffect(asked) {
-        if (!asked.isNullOrBlank()) search(listOf(asked))
-        onAskedShown()
+    LaunchedEffect(request) {
+        when (request) {
+            is Request.Search -> search(listOf(request.text))
+            Request.Listen -> startListening(true)
+            null -> return@LaunchedEffect
+        }
+        onRequestDone()
     }
 
     SwipeDismissableNavHost(navigation, startDestination = "home") {
@@ -82,14 +99,27 @@ private fun PlantScreens(
                 onAll = { navigation.navigate("all") },
             )
         }
+        composable(LISTEN) { entry ->
+            val isAuto = entry.arguments?.getString("isAuto") == "true"
+            val close = { navigation.popBackStack(LISTEN, inclusive = true) }
+            ListenScreen(
+                names = crops.flatMap { listOf(it.name, it.alias) }.filter { it.isNotEmpty() },
+                onHeard = search,
+                onSilence = { silence ->
+                    close()
+                    if (silence == Silence.CANNOT_LISTEN && !isAuto) openSpeechScreen()
+                },
+                onClose = { close() },
+            )
+        }
         composable("all") {
             CropListScreen("All plants", crops.sortedBy { it.title }, open)
         }
         composable("found/{text}") { entry ->
-            val text = entry.arguments?.getString("text").orEmpty()
+            val heard = entry.arguments?.getString("text").orEmpty().split("\n")
             FoundScreen(
-                text = text,
-                crops = findCrops(crops, listOf(text)).crops,
+                text = heard.first(),
+                crops = findCrops(crops, heard).crops,
                 onListen = listen,
                 onOpen = open,
                 onAll = { navigation.navigate("all") },
@@ -105,9 +135,36 @@ private fun PlantScreens(
     }
 }
 
-/** Opens the speech input of the watch, and gives everything it may have heard. */
+/**
+ * Gives a function that starts listening. It takes whether the app listens by
+ * itself, because then nothing else should open when it is not possible.
+ */
 @Composable
-private fun rememberListener(onHeard: (List<String>) -> Unit): () -> Unit {
+private fun rememberListener(
+    onListen: (isAuto: Boolean) -> Unit,
+    onUnavailable: () -> Unit,
+): (Boolean) -> Unit {
+    val context = LocalContext.current
+    var isAuto by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { isAllowed ->
+        if (isAllowed) onListen(isAuto) else if (!isAuto) onUnavailable()
+    }
+    return { auto ->
+        isAuto = auto
+        when {
+            !SpeechRecognizer.isRecognitionAvailable(context) -> if (!auto) onUnavailable()
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED -> onListen(auto)
+            else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+}
+
+/** Opens the speech screen of the watch, for when the app cannot listen itself. */
+@Composable
+private fun rememberSpeechScreen(onHeard: (List<String>) -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -116,15 +173,8 @@ private fun rememberListener(onHeard: (List<String>) -> Unit): () -> Unit {
         if (result.resultCode == Activity.RESULT_OK && !heard.isNullOrEmpty()) onHeard(heard)
     }
     return {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
-            )
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a plant")
         try {
-            launcher.launch(intent)
+            launcher.launch(speechIntent().putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a plant"))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, "No speech input on this watch", Toast.LENGTH_SHORT).show()
         }

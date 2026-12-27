@@ -38,6 +38,8 @@ search() {
 }
 
 adb install -r "$apk"
+# The app listens when it opens, and shows its list when nobody speaks.
+adb shell pm grant "$app" android.permission.RECORD_AUDIO
 
 # The charging screen would cover the app, and so would the screen turning off.
 adb shell dumpsys battery unplug
