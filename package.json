@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test \"scripts/**/*.test.ts\"",
+    "test": "node --test \"{scripts,src}/**/*.test.ts\"",
     "update:plants": "node scripts/update-plants.ts",
     "preview": "vite preview"
   },
