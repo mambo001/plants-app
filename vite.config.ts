@@ -12,7 +12,10 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       manifest: false, // index.html links public/manifest.json
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,json}"],
+        globPatterns: [
+          "**/*.{js,css,html,svg,png,json}",
+          "**/archivo-latin-standard-normal-*.woff2",
+        ],
         globIgnores: ["sw-legacy-cleanup.js"],
         importScripts: ["sw-legacy-cleanup.js"],
       },

@@ -4,7 +4,7 @@
   "description": "A basic Plants PWA",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#f6f8f2",
   "theme_color": "#386641ff",
   "icons": [
     {
