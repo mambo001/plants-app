@@ -1,43 +1,56 @@
 #!/usr/bin/env bash
-# Installs the app on a watch emulator and checks it online and offline.
-# Usage: emulator-test.sh <apk> <folder for screenshots>
+# Installs the app on a watch emulator and checks its screens, online and
+# offline. Not for a real watch: airplane mode cuts its adb connection. Usage: emulator-test.sh <apk> <folder for screenshots>
 set -euo pipefail
 apk=$1
 out=$2
 app=io.github.mambo001.plants
 mkdir -p "$out"
 
-# Waits until the screen shows a text, or fails with what it does show.
+# Waits until the screen shows a text and saves a screenshot, or fails.
 expect() {
-  local screen=""
+  local text=$1 name=$2 screen=""
   for _ in $(seq 1 20); do
     screen=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)
-    if grep -qF "$1" <<<"$screen"; then
-      echo "ok: $1"
+    if grep -qF "$text" <<<"$screen"; then
+      echo "ok: $name shows $text"
+      adb exec-out screencap -p >"$out/$name.png"
       return
     fi
     sleep 2
   done
-  echo "The screen never showed: $1"
+  echo "$name never showed: $text"
   echo "$screen"
-  adb logcat -d -t 200 | grep -E "Plants|AndroidRuntime" || true
+  adb exec-out screencap -p >"$out/$name-failed.png"
+  adb logcat -d -t 400 | grep -E "Plants|AndroidRuntime" || true
   return 1
 }
 
 open_app() {
   adb shell am force-stop "$app"
-  adb shell am start -W -n "$app/.MainActivity"
+  adb shell am start -W -n "$app/.MainActivity" >/dev/null
 }
 
-adb install "$apk"
+search() {
+  adb shell am start -W -n "$app/.MainActivity" \
+    -a com.google.android.gms.actions.SEARCH_ACTION --es query "$1" >/dev/null
+}
+
+adb install -r "$apk"
+adb shell input keyevent KEYCODE_WAKEUP
 
 open_app
-expect "from the site"
-expect "Carrot / Karot"
-adb exec-out screencap -p >"$out/online.png"
+expect "Say a plant" home
+search kamatis
+expect "Tomato" plant
+search bean
+expect "Which one?" several
+search xyz
+expect "No plant found" nothing
 
 adb shell cmd connectivity airplane-mode enable
-sleep 3
+trap 'adb shell cmd connectivity airplane-mode disable' EXIT
 open_app
-expect "saved copy"
-adb exec-out screencap -p >"$out/offline.png"
+expect "Say a plant" offline-home
+search carrot
+expect "Karot" offline-plant

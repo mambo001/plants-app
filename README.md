@@ -34,7 +34,7 @@ Every push to `master` is checked, built and put live by `.github/workflows/depl
 
 ## Watch app
 
-`watch/` is a small Wear OS app that shows the plant list from the site and keeps a copy for offline use. For now it is only a test that shows one plant.
+`watch/` is a small Wear OS app that shows the plant list from the site and keeps a copy for offline use. It shows what can be sown this month, and finds a plant by voice. The rules for months, dates and names are the same as those of the site in `src/app`, so change them in both places.
 
 A push that changes `watch/` builds it, tries it on a watch emulator and leaves the app under Artifacts of the run (`.github/workflows/watch.yml`). It does not redeploy the site. To install it, turn on Wireless debugging on the watch, connect with `adb pair` and `adb connect`, then run `adb install -r app-release.apk`.
 
