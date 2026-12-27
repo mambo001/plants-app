@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      IMAGE: system-images;android-35;android-wear;x86_64
+      IMAGE: system-images;android-37.0;android-wear-signed;x86_64 # Wear OS 7
     steps:
       - uses: actions/checkout@v7
 
@@ -36,7 +36,7 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs \
             watch/app/build/outputs/apk/release/app-release.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plants-watch
           path: watch/app/build/outputs/apk/release/app-release.apk
@@ -46,7 +46,7 @@ jobs:
         run: |
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
           sudo chmod 666 /dev/kvm
-          yes | sdkmanager --install "$IMAGE" emulator >/dev/null || true
+          yes | sdkmanager --install "$IMAGE" emulator | grep -v "% "
           echo no | avdmanager create avd -n watch -k "$IMAGE" -d wearos_large_round
           nohup emulator -avd watch -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >emulator.log 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
@@ -56,7 +56,7 @@ jobs:
           export PATH=$ANDROID_HOME/platform-tools:$PATH
           watch/emulator-test.sh watch/app/build/outputs/apk/release/app-release.apk screenshots
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
