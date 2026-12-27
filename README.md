@@ -4,7 +4,7 @@ A planting guide for the Philippines, live at https://mambo001.github.io/plants-
 
 ## Updating the plant list
 
-People edit the Google Sheet. The app does not read the sheet itself: it ships with a checked copy, `public/plants.json`. GitHub refreshes that copy every night. To do it sooner, open Actions > Deploy > Run workflow, or run this and push the result:
+People edit the Google Sheet. The app does not read the sheet itself: it ships with a checked copy, `public/plants.json`. GitHub refreshes that copy about 30 seconds after the last edit, and every night. Changes made to the sheet by scripts do not count as edits and wait for the night. To do it yourself, open Actions > Deploy > Run workflow, or run this and push the result:
 
 ```sh
 npm run update:plants
@@ -17,6 +17,16 @@ The command prints what changed and which rows need fixing in the sheet.
 - If the sheet as a whole looks wrong (a renamed header, or more than 5 plants gone at once), nothing is changed. If the plants should go, run `npm run update:plants -- --allow-removals` and push the result.
 
 The allowed values are in `scripts/check-plants.ts`. The update reads the sheet through its Apps Script, `sheet/main.gs`.
+
+### The update after an edit
+
+`sheet/auto-update.gs` starts the Deploy workflow. To set it up, or when its token expires:
+
+1. On GitHub, create a fine-grained token for this repository only, with the permission Actions: read and write.
+2. In the sheet, open Extensions > Apps Script > Project Settings and save it under Script Properties as `GITHUB_TOKEN`. Everyone who can edit the sheet can read it.
+3. Make sure `auto-update.gs` is there next to `main.gs`, and run `startAutoUpdate` once. It starts a deploy, or says what is wrong.
+
+To stop it, delete its triggers under Triggers in Apps Script.
 
 ## Going live
 
