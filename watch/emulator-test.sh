@@ -23,7 +23,7 @@ expect() {
   echo "$name never showed: $text"
   echo "$screen"
   adb exec-out screencap -p >"$out/$name-failed.png"
-  adb logcat -d -t 400 | grep -E "Plants|AndroidRuntime" || true
+  adb logcat -d -s Plants:W AndroidRuntime:E | tail -40
   return 1
 }
 
@@ -42,7 +42,21 @@ adb install -r "$apk"
 # The charging screen would cover the app, and so would the screen turning off.
 adb shell dumpsys battery unplug
 adb shell settings put system screen_off_timeout 1800000
-sleep 5
+adb shell svc wifi enable
+adb shell svc data enable
+for i in $(seq 1 30); do
+  if adb shell dumpsys connectivity | grep "NetworkAgentInfo" | grep -q "VALIDATED"; then
+    echo "ok: online"
+    break
+  fi
+  if [ "$i" = 30 ]; then
+    echo "The emulator has no internet:"
+    adb shell dumpsys connectivity | grep -E "NetworkAgentInfo|Active default" | cut -c1-400 || true
+    adb shell dumpsys wifi | grep -E "^Wi-Fi is|mWifiInfo" | cut -c1-300 || true
+    exit 1
+  fi
+  sleep 2
+done
 adb shell input keyevent KEYCODE_WAKEUP
 
 open_app
