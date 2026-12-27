@@ -18,6 +18,14 @@ class PlantsTest {
     private fun crop(planting: String, days: String = "50–85", title: String = "Okra") =
         shipped[0].copy(title = title, planting = planting, daysToHarvest = days)
 
+    /** The plan with plain spaces, see [shortDate]. */
+    private fun plan(planting: String, days: String = "50–85") =
+        planCrop(crop(planting, days), today).run {
+            Plan(plain(sow), plain(start), plain(harvest))
+        }
+
+    private fun plain(text: String) = text.replace('\u00a0', ' ')
+
     private fun best(vararg heard: String) = findCrops(shipped, heard.toList()).best?.name
     private fun found(vararg heard: String) =
         findCrops(shipped, heard.toList()).crops.map { it.name }
@@ -74,15 +82,15 @@ class PlantsTest {
     fun `plans the harvest`() {
         assertEquals(
             Plan("Sow today", "15 Feb", "15 Feb to 22 Mar"),
-            planCrop(crop("Nov–Feb"), today),
+            plan("Nov–Feb"),
         )
         assertEquals(
             Plan("Sow from 1 Jun", "31 Jul", "31 Jul to 15 Aug"),
-            planCrop(crop("Jun–Sep", "60–75"), today),
+            plan("Jun–Sep", "60–75"),
         )
-        assertEquals("after 1 year", planCrop(crop("Any month", "365"), today).harvest)
-        assertEquals("after 3 to 5 years", planCrop(crop("Any month", "1095–1825"), today).harvest)
-        assertEquals("23 Oct to 27 Dec 2027", planCrop(crop("Any month", "300–365"), today).harvest)
+        assertEquals("after 1 year", plan("Any month", "365").harvest)
+        assertEquals("after 3 to 5 years", plan("Any month", "1095–1825").harvest)
+        assertEquals("23 Oct to 27 Dec 2027", plan("Any month", "300–365").harvest)
     }
 
     @Test

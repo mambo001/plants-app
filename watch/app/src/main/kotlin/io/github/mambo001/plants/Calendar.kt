@@ -20,10 +20,11 @@ fun groupByClosing(crops: List<Crop>, month: Month): Map<Int, List<Crop>> =
         .groupBy { it.monthsLeft(month) }
         .toSortedMap()
 
-/** "15 Feb", with the year when that is about a year or more away. */
+/** "15 Feb", with the year when that is far away, and spaces that do not break. */
 fun shortDate(date: LocalDate, today: LocalDate): String {
     val isFar = abs(ChronoUnit.DAYS.between(today, date)) > ALMOST_A_YEAR
-    return "${date.dayOfMonth} ${date.month.short}" + if (isFar) " ${date.year}" else ""
+    val text = "${date.dayOfMonth} ${date.month.short}" + if (isFar) " ${date.year}" else ""
+    return text.replace(' ', '\u00a0')
 }
 
 /** When to sow a crop and when to pick it. */

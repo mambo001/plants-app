@@ -49,11 +49,8 @@ fun HomeScreen(
         listenButton(onListen, spec)
         for ((left, group) in groups) {
             header(
-                when (left) {
-                    1 -> "Last month"
-                    12 -> "Any month"
-                    else -> "Until ${today.month.plus(left - 1L).full}"
-                },
+                if (left == 12) "Any month"
+                else "Until ${today.month.plus(left - 1L).full}",
                 spec,
             )
             cropButtons(group, onOpen, spec) { "Harvest ${planCrop(it, today).start}" }
