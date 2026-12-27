@@ -4,7 +4,7 @@ A planting guide for the Philippines, live at https://mambo001.github.io/plants-
 
 ## Updating the plant list
 
-People edit the Google Sheet. The app does not read the sheet itself: it ships with a checked copy, `public/plants.json`. To refresh that copy:
+People edit the Google Sheet. The app does not read the sheet itself: it ships with a checked copy, `public/plants.json`. GitHub refreshes that copy every night. To do it sooner, open Actions > Deploy > Run workflow, or run this and push the result:
 
 ```sh
 npm run update:plants
@@ -16,6 +16,10 @@ The command prints what changed and which rows need fixing in the sheet.
 - If the sheet as a whole looks wrong (a renamed header, or most rows gone), nothing is changed.
 
 The allowed values are in `scripts/check-plants.ts`.
+
+## Going live
+
+Every push to `master` is checked, built and put live by `.github/workflows/deploy.yml`.
 
 ---
 
