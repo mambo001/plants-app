@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the app on a watch emulator and checks its screens, online and
-# offline. Not for a real watch: airplane mode cuts its adb connection. Usage: emulator-test.sh <apk> <folder for screenshots>
+# offline. Not for a real watch: airplane mode cuts its adb connection.
+# Usage: emulator-test.sh <apk> <folder for screenshots>
 set -euo pipefail
 apk=$1
 out=$2
@@ -37,6 +38,11 @@ search() {
 }
 
 adb install -r "$apk"
+
+# The charging screen would cover the app, and so would the screen turning off.
+adb shell dumpsys battery unplug
+adb shell settings put system screen_off_timeout 1800000
+sleep 5
 adb shell input keyevent KEYCODE_WAKEUP
 
 open_app
