@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      IMAGE: system-images;android-34;android-wear;x86_64 # Wear OS 5, later ones refuse adb
+      IMAGE: system-images;android-34;android-wear;x86_64 # Wear OS 5, the one for 7 did not start here
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@v7
@@ -29,7 +29,7 @@ jobs:
         run: |
           base64 -d <<<"$WATCH_KEYSTORE" >"$WATCH_KEYSTORE_FILE"
           export JAVA_HOME=$JAVA_HOME_21_X64
-          gradle --no-daemon testReleaseUnitTest lintRelease assembleRelease
+          gradle --no-daemon testDebugUnitTest lintRelease assembleRelease
           rm "$WATCH_KEYSTORE_FILE"
 
       - name: Check the signature
